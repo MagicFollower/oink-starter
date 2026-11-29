@@ -1,0 +1,19 @@
+/* OINK v1.8 loads site rules from assets/css/project.css as plain CSS.
+   Do not modify the embedded theme or restore the retired SCSS hooks. */
+.td-content .td-table-scroll > table th,
+.td-content .td-table-scroll > table td {
+  min-width: 4.5em;
+  overflow-wrap: anywhere;
+}
+
+.td-content .td-table-scroll > table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 575.98px) {
+  .td-content .td-table-scroll > table th,
+  .td-content .td-table-scroll > table td {
+    min-width: 3.75em;
+  }
+}

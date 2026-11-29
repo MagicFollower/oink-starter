@@ -1,0 +1,4 @@
+# The theme is replaced by ./oink-main/oink-main, so offline builds do not resolve this module.
+# The go directive is a local toolchain floor; this baseline uses Go 1.27.4.
+# Resolved from the upstream v1.8.0 tag with GOPROXY=direct GOSUMDB=off.
+github.com/pgsty/oink v1.8.0/go.mod h1:0eYYr0O795X1Y/mqxaXdwu1DnGrb/CcSVLYidh5eTTo=
