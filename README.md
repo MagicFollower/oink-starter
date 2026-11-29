@@ -16,9 +16,9 @@ cd YOUR-REPOSITORY
 hugo server
 ```
 
-打开 <http://localhost:1313/>。首次构建会联网拉取钉住的 OINK Hugo Module（`go.mod` 里是 `github.com/pgsty/oink v1.0.0`）。
+打开 <http://localhost:1313/>。首次构建会联网拉取钉住的 OINK Hugo Module（`go.mod` 里是 `github.com/pgsty/oink v1.7.0`）。
 
-构建需要 Git、Go 1.27 及以上（`go.mod` 声明 `go 1.27.0`）、Hugo Extended。Hugo 的硬下限写在 `hugo.yaml` 末尾的 `hugoVersion`（`extended: true`、`min: 0.160.1`），上游那两条工作流当年钉的是 0.165.0。不需要 Node.js 与 npm，仓库里没有 `package.json`。
+构建需要 Git、Go 1.27.4 及以上，以及 Hugo 0.169.0 或更新版本（任意版本均可）。OINK 1.7.0 使用纯 CSS，不需要 Sass 编译器、Node.js 或 npm。
 
 ## 改成你自己的
 
@@ -38,8 +38,8 @@ hugo server
 content/
 ├── blog/
 │   ├── post/          文章
-│   ├── design/        设计说明与决策
-│   └── release/       发布公告
+│   └── design/        设计说明与决策
+├── release/           发布公告
 ├── docs/
 │   ├── introduction/
 │   ├── get-started/
@@ -69,30 +69,30 @@ cp examples/hugo.bilingual.yaml hugo.yaml  # 英文 + 中文（disableLanguages:
 hugo server
 ```
 
-本地跑一遍发布闸门（有告警即失败）：
+部署前先跑一遍生产构建：
 
 ```bash
 hugo --cleanDestinationDir --gc --minify --environment production \
-  --printPathWarnings --panicOnWarning
+  --printPathWarnings
 ```
 
-产物 `public/` 以及 `resources/`、`.hugo_cache/`、`.hugo_build.lock` 都已在 `.gitignore` 里，不要提交。
+产物 `public/` 以及 `resources/`、`.hugo_cache/`、`.hugo_build.lock` 都已在 `.gitignore` 里，不要提交。OINK 1.7.0 使用纯 CSS，不需要 Sass 编译器；保留构建告警并逐条检查，不要启用 `--panicOnWarning` 或 `HUGO_PANICONWARNING`。
 
 ## 部署
 
 上游的 `.github/workflows/github-pages.yaml` 与 `.github/workflows/cloudflare-pages.yaml` 已在本仓库删除（提交 `ac422c2 移除workflows`），所以现在没有推送即部署的流水线。两条路：
 
-手动部署：先跑上面那条严格构建命令，再把生成的 `public/` 交出去——GitHub Pages 把来源设为分支（例如把 `public/` 推到 `gh-pages`）后由 Pages 直接发布，Cloudflare Pages 用 Direct Upload 上传这个目录。
+手动部署：先跑上面那条生产构建命令，再把生成的 `public/` 交出去——GitHub Pages 把来源设为分支（例如把 `public/` 推到 `gh-pages`）后由 Pages 直接发布，Cloudflare Pages 用 Direct Upload 上传这个目录。
 
-接回工作流：从历史里取回，自己核对后再提交。
+如需恢复上游工作流，可从本次合并的上游提交取回，核对后再提交：
 
 ```bash
 mkdir -p .github/workflows
-git show 'ac422c2~1:.github/workflows/github-pages.yaml' > .github/workflows/github-pages.yaml
-git show 'ac422c2~1:.github/workflows/cloudflare-pages.yaml' > .github/workflows/cloudflare-pages.yaml
+git show 7402ffa:.github/workflows/github-pages.yaml > .github/workflows/github-pages.yaml
+git show 7402ffa:.github/workflows/cloudflare-pages.yaml > .github/workflows/cloudflare-pages.yaml
 ```
 
-取回前需要知道的内容：两份文件的 `HUGO_VERSION` 都是 0.165.0，都用 `actions/setup-go@v7` 按 `go.mod` 装 Go、先 `go mod download github.com/pgsty/oink`、再跑同一条带 `--panicOnWarning` 的构建。GitHub Pages 那份先在 **Settings → Pages** 里把来源选成 **GitHub Actions**，构建时把 `--baseURL` 覆盖成 `actions/configure-pages` 算出的项目子路径。Cloudflare 那份走 Direct Upload（`cloudflare/wrangler-action@v4`），需要 `CLOUDFLARE_ACCOUNT_ID` 与 `CLOUDFLARE_API_TOKEN` 两个 secret（token 权限为 Account → Cloudflare Pages → Edit）；项目名默认取仓库名，可用仓库变量 `CLOUDFLARE_PROJECT_NAME` 覆盖；canonical 地址默认 `https://<project>.pages.dev/`，挂自定义域名时设 `CLOUDFLARE_SITE_URL`；只有设了 `CLOUDFLARE_PAGES_ENABLED=true` 才每次推送 `main` 自动部署，否则手动触发。同一个 Pages 项目要么用 Cloudflare 的 Git 集成、要么用这份 Direct Upload 工作流，不要两个一起。
+这两份工作流使用 Go 1.27.4 和当前 Hugo 版本（任意版本），先执行 `go mod download github.com/pgsty/oink`，再跑同一条带 `--printPathWarnings` 的生产构建。GitHub Pages 需要把 **Settings → Pages** 的来源选为 **GitHub Actions**，构建时会用 `actions/configure-pages` 计算项目子路径并覆盖 `--baseURL`。Cloudflare 走 Direct Upload（`cloudflare/wrangler-action@v4`），需要 `CLOUDFLARE_ACCOUNT_ID` 与 `CLOUDFLARE_API_TOKEN` 两个 secret（token 权限为 Account → Cloudflare Pages → Edit）；项目名默认取仓库名，可用仓库变量 `CLOUDFLARE_PROJECT_NAME` 覆盖；canonical 地址默认 `https://<project>.pages.dev/`，挂自定义域名时设 `CLOUDFLARE_SITE_URL`；只有设了 `CLOUDFLARE_PAGES_ENABLED=true` 才每次推送 `main` 自动部署，否则手动触发。同一个 Pages 项目要么用 Cloudflare 的 Git 集成、要么用这份 Direct Upload 工作流，不要两个一起。
 
 ## 附带技能
 
@@ -103,6 +103,10 @@ git show 'ac422c2~1:.github/workflows/cloudflare-pages.yaml' > .github/workflows
 
 每份技能里：`SKILL.md` 是流程主文；`scripts/` 下是 `scaffold.py`、`check_coverage.py`、`audit_structure.py`、`matrix_check.py`、`verify_all.py` 等判据脚本；`references/` 是写作规范、覆盖矩阵口径与主题能力清单；`assets/` 带骨架模板、六份体裁样章、会自己失败的夹具，以及一份离线主题副本。用之前先跑 `python scripts/verify_all.py --selftest`——判据要先证明会红，它的绿色才算结论。两份技能各自的版本口径见其目录下 `README.md`。
 
+## 上线前检查
+
+部署成功后，打开 `/`、`/zh/`、`/fr/`，并在桌面和移动视口下分别抽查 Blog、Docs、Book 的代表页面。
+
 ## 什么叫做完了
 
 本地构建成功、改动已提交、分支已推送、工作流转绿、公网渲染正确，是五道各自独立的闸门。部署后要逐个打开 `/`、`/zh/`、`/fr/`，再从 Blog、Docs、Book 各抽一页，桌面和移动端各看一遍。
@@ -110,3 +114,7 @@ git show 'ac422c2~1:.github/workflows/cloudflare-pages.yaml' > .github/workflows
 ## 许可
 
 MIT。采用本模板时，把 `LICENSE` 的通用版权声明（现为 `The contributors`）与 `hugo.yaml` 里的 `copyright.authors` 换成你自己的。
+
+## 本地主题开发
+
+与 OINK 主题仓库并列 checkout 时，可运行 `make dev`（或 `make dev THEME_DIR=/path/to/oink`）。`make serve` 与 `make build` 始终使用已发布的模块版本，不启用本地主题替换。

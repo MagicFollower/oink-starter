@@ -57,6 +57,9 @@ params:
     from_year: 2026
   footer_center_info: ''
   ui:
+    compare: true
+    preset: paper
+    preset_menu: [paper, slate, ink, terminal]
     dark_mode: true
     section_index: cards
     blog_index: cards
@@ -104,6 +107,3 @@ params:
 module:
   imports:
     - path: github.com/pgsty/oink
-  hugoVersion:
-    extended: true
-    min: 0.160.1
